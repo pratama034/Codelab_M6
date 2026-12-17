@@ -1,98 +1,219 @@
-import * as Device from 'expo-device';
-import { Platform, StyleSheet } from 'react-native';
+import React from 'react';
+import { View, Text, Pressable, StyleSheet, ScrollView, Platform } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
-
-import { AnimatedIcon } from '@/components/animated-icon';
-import { HintRow } from '@/components/hint-row';
-import { ThemedText } from '@/components/themed-text';
-import { ThemedView } from '@/components/themed-view';
-import { WebBadge } from '@/components/web-badge';
-import { BottomTabInset, MaxContentWidth, Spacing } from '@/constants/theme';
-
-function getDevMenuHint() {
-  if (Platform.OS === 'web') {
-    return <ThemedText type="small">use browser devtools</ThemedText>;
-  }
-  if (Device.isDevice) {
-    return (
-      <ThemedText type="small">
-        shake device or press <ThemedText type="code">m</ThemedText> in terminal
-      </ThemedText>
-    );
-  }
-  const shortcut = Platform.OS === 'android' ? 'cmd+m (or ctrl+m)' : 'cmd+d';
-  return (
-    <ThemedText type="small">
-      press <ThemedText type="code">{shortcut}</ThemedText>
-    </ThemedText>
-  );
-}
+import { StatusBar } from 'expo-status-bar';
+import { useRouter } from 'expo-router';
+import { useNotificationLog } from '../lib/notificationContext';
 
 export default function HomeScreen() {
+  const router = useRouter();
+  const { lastNotification } = useNotificationLog();
+
   return (
-    <ThemedView style={styles.container}>
-      <SafeAreaView style={styles.safeArea}>
-        <ThemedView style={styles.heroSection}>
-          <AnimatedIcon />
-          <ThemedText type="title" style={styles.title}>
-            Welcome to&nbsp;Expo
-          </ThemedText>
-        </ThemedView>
+    <SafeAreaView style={styles.safeArea}>
+      <StatusBar style="dark" />
+      <ScrollView
+        contentContainerStyle={styles.content}
+        showsVerticalScrollIndicator={false}
+      >
+        {/* Header */}
+        <View style={styles.header}>
+          <Text style={styles.title}>Notifikasi</Text>
+          <Text style={styles.subtitle}>
+            Pengujian notifikasi lokal, jadwal harian, dan push notification.
+          </Text>
+        </View>
 
-        <ThemedText type="code" style={styles.code}>
-          get started
-        </ThemedText>
+        {/* Menu List */}
+        <Text style={styles.sectionTitle}>Menu</Text>
+        <View style={styles.card}>
+          <Pressable
+            style={({ pressed }) => [styles.menuRow, pressed && styles.rowPressed]}
+            onPress={() => router.push('/local')}
+          >
+            <View style={styles.menuTextWrap}>
+              <Text style={styles.menuTitle}>Notifikasi Lokal</Text>
+              <Text style={styles.menuDesc}>
+                Kirim instan, tunda 5 detik, pengingat harian, dan batalkan berdasarkan ID.
+              </Text>
+            </View>
+            <Text style={styles.chevron}>›</Text>
+          </Pressable>
 
-        <ThemedView type="backgroundElement" style={styles.stepContainer}>
-          <HintRow
-            title="Try editing"
-            hint={<ThemedText type="code">src/app/index.tsx</ThemedText>}
-          />
-          <HintRow title="Dev tools" hint={getDevMenuHint()} />
-          <HintRow
-            title="Fresh start"
-            hint={<ThemedText type="code">npm run reset-project</ThemedText>}
-          />
-        </ThemedView>
+          <View style={styles.divider} />
 
-        {Platform.OS === 'web' && <WebBadge />}
-      </SafeAreaView>
-    </ThemedView>
+          <Pressable
+            style={({ pressed }) => [styles.menuRow, pressed && styles.rowPressed]}
+            onPress={() => router.push('/push')}
+          >
+            <View style={styles.menuTextWrap}>
+              <Text style={styles.menuTitle}>Push Notification</Text>
+              <Text style={styles.menuDesc}>
+                Ambil Expo Push Token, salin contoh payload JSON, dan kirim uji via API.
+              </Text>
+            </View>
+            <Text style={styles.chevron}>›</Text>
+          </Pressable>
+        </View>
+
+        {/* Recent Activity */}
+        <Text style={styles.sectionTitle}>Aktivitas Terakhir</Text>
+        <View style={styles.card}>
+          {lastNotification ? (
+            <View style={styles.logWrap}>
+              <View style={styles.logHeader}>
+                <Text style={styles.logSource}>{lastNotification.source}</Text>
+                <Text style={styles.logTime}>{lastNotification.timestamp}</Text>
+              </View>
+              <Text style={styles.logTitle}>
+                {lastNotification.title || 'Tanpa judul'}
+              </Text>
+              {lastNotification.body ? (
+                <Text style={styles.logBody}>{lastNotification.body}</Text>
+              ) : null}
+              <View style={styles.codeBox}>
+                <Text style={styles.codeText} selectable>
+                  {JSON.stringify(lastNotification.data, null, 2)}
+                </Text>
+              </View>
+            </View>
+          ) : (
+            <View style={styles.emptyWrap}>
+              <Text style={styles.emptyText}>
+                Belum ada notifikasi yang diterima pada sesi ini.
+              </Text>
+            </View>
+          )}
+        </View>
+      </ScrollView>
+    </SafeAreaView>
   );
 }
 
 const styles = StyleSheet.create({
-  container: {
-    flex: 1,
-    justifyContent: 'center',
-    flexDirection: 'row',
-  },
   safeArea: {
     flex: 1,
-    paddingHorizontal: Spacing.four,
-    alignItems: 'center',
-    gap: Spacing.three,
-    paddingBottom: BottomTabInset + Spacing.three,
-    maxWidth: MaxContentWidth,
+    backgroundColor: '#F5F6F8',
   },
-  heroSection: {
-    alignItems: 'center',
-    justifyContent: 'center',
-    flex: 1,
-    paddingHorizontal: Spacing.four,
-    gap: Spacing.four,
+  content: {
+    paddingHorizontal: 20,
+    paddingTop: 24,
+    paddingBottom: 36,
+    maxWidth: 480,
+    width: '100%',
+    alignSelf: 'center',
+  },
+  header: {
+    marginBottom: 24,
   },
   title: {
-    textAlign: 'center',
+    fontSize: 28,
+    fontWeight: '700',
+    color: '#111827',
+    letterSpacing: -0.4,
+    marginBottom: 6,
   },
-  code: {
-    textTransform: 'uppercase',
+  subtitle: {
+    fontSize: 14,
+    lineHeight: 20,
+    color: '#6B7280',
   },
-  stepContainer: {
-    gap: Spacing.three,
-    alignSelf: 'stretch',
-    paddingHorizontal: Spacing.three,
-    paddingVertical: Spacing.four,
-    borderRadius: Spacing.four,
+  sectionTitle: {
+    fontSize: 13,
+    fontWeight: '600',
+    color: '#6B7280',
+    marginBottom: 8,
+    marginLeft: 4,
+  },
+  card: {
+    backgroundColor: '#FFFFFF',
+    borderRadius: 14,
+    borderWidth: 1,
+    borderColor: '#E5E7EB',
+    marginBottom: 22,
+    overflow: 'hidden',
+  },
+  menuRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    paddingHorizontal: 16,
+    paddingVertical: 15,
+  },
+  rowPressed: {
+    backgroundColor: '#F9FAFB',
+  },
+  menuTextWrap: {
+    flex: 1,
+    paddingRight: 12,
+  },
+  menuTitle: {
+    fontSize: 15.5,
+    fontWeight: '600',
+    color: '#111827',
+    marginBottom: 3,
+  },
+  menuDesc: {
+    fontSize: 13,
+    lineHeight: 18,
+    color: '#6B7280',
+  },
+  chevron: {
+    fontSize: 22,
+    color: '#9CA3AF',
+    fontWeight: '400',
+  },
+  divider: {
+    height: 1,
+    backgroundColor: '#F3F4F6',
+    marginLeft: 16,
+  },
+  logWrap: {
+    padding: 16,
+  },
+  logHeader: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    marginBottom: 6,
+  },
+  logSource: {
+    fontSize: 12,
+    fontWeight: '600',
+    color: '#2563EB',
+    textTransform: 'capitalize',
+  },
+  logTime: {
+    fontSize: 12,
+    color: '#9CA3AF',
+  },
+  logTitle: {
+    fontSize: 14.5,
+    fontWeight: '600',
+    color: '#111827',
+    marginBottom: 2,
+  },
+  logBody: {
+    fontSize: 13,
+    color: '#4B5563',
+    marginBottom: 10,
+  },
+  codeBox: {
+    backgroundColor: '#F9FAFB',
+    borderRadius: 8,
+    borderWidth: 1,
+    borderColor: '#E5E7EB',
+    padding: 10,
+    marginTop: 6,
+  },
+  codeText: {
+    fontSize: 12,
+    color: '#1F2937',
+    fontFamily: Platform.OS === 'ios' ? 'Menlo' : 'monospace',
+  },
+  emptyWrap: {
+    padding: 16,
+  },
+  emptyText: {
+    fontSize: 13,
+    color: '#9CA3AF',
   },
 });
